@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KidsBook CRM</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════
+     LOGIN
+════════════════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">Kids<em>Book</em></div>
+    <div class="login-sub">Sales Management — Sign in to continue</div>
+
+    <div class="login-group">
+      <label class="login-label">Email</label>
+      <input class="login-input" id="login-email" type="email"
+             autocomplete="email" placeholder="admin@kidsbook.com" spellcheck="false">
+    </div>
+    <div class="login-group">
+      <label class="login-label">Password</label>
+      <input class="login-input" id="login-pass" type="password"
+             autocomplete="current-password" placeholder="••••••••">
+    </div>
+
+    <button class="login-btn" id="login-btn">Sign In →</button>
+    <div class="login-error"   id="login-error"></div>
+    <div class="login-lockout" id="login-lockout">
+      🔒 Too many attempts. Wait <span id="lockout-timer">30</span>s before trying again.
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     APP SHELL
+════════════════════════════════════════════ -->
+<div id="app">
+
+  <!-- ── SIDEBAR ──────────────────────────── -->
+  <div class="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-logo">Kids<em>Book</em> CRM</div>
+      <div class="sidebar-logo-sub">Coloring Book Sales</div>
+    </div>
+
+    <!-- Admin nav -->
+    <div class="nav-section" id="nav-admin" style="display:none">
+      <div class="nav-section-label">Admin</div>
+      <div class="nav-item" data-page="adminDash"><span>📊</span>Dashboard</div>
+      <div class="nav-item" data-page="deals"><span>📦</span>All Deals</div>
+      <div class="nav-item" data-page="agents"><span>👥</span>Agents</div>
+      <div class="nav-item" data-page="comms"><span>💰</span>Commissions</div>
+      <div class="nav-item" data-page="design"><span>🎨</span>Design Hub</div>
+      <div class="nav-item" data-page="report"><span>📈</span>Reports</div>
+      <div class="nav-item" data-page="wa"><span>💬</span>WA Scripts</div>
+      <div class="nav-item" data-page="adminProfile"><span>⚙️</span>My Profile</div>
+    </div>
+
+    <!-- Agent nav -->
+    <div class="nav-section" id="nav-agent" style="display:none">
+      <div class="nav-section-label">Agent</div>
+      <div class="nav-item" data-page="agentDash"><span>🏠</span>My Dashboard</div>
+      <div class="nav-item" data-page="myDeals"><span>📦</span>My Deals</div>
+      <div class="nav-item" data-page="myComm"><span>💰</span>My Commission</div>
+      <div class="nav-item" data-page="deRev"><span>🖼️</span>Design Review</div>
+      <div class="nav-item" data-page="wa"><span>💬</span>WA Scripts</div>
+    </div>
+
+    <!-- Sidebar user -->
+    <div class="sidebar-user">
+      <div class="avatar avatar-sm" id="sb-av">KB</div>
+      <div style="flex:1;min-width:0">
+        <div class="sb-name" id="sb-name">Loading…</div>
+        <div class="sb-role" id="sb-role"></div>
+      </div>
+      <button class="sb-logout" onclick="App.doLogout()" title="Sign out">⇤</button>
+    </div>
+  </div>
+
+  <!-- ── MAIN ─────────────────────────────── -->
+  <div class="main">
+
+    <!-- ── ADMIN DASHBOARD ── -->
+    <div class="page" id="page-adminDash">
+      <div class="page-header">
+        <div><h1>Dashboard</h1><p class="page-sub">Live business overview</p></div>
+        <div class="ph-actions">
+          <button class="btn btn-primary" onclick="Pages.openNewDeal()">+ New Deal</button>
+        </div>
+      </div>
+      <div class="metrics-grid" id="admin-metrics"></div>
+      <div class="grid-2 mb-16">
+        <div class="card">
+          <div class="card-title">Agent Leaderboard</div>
+          <div id="admin-leaderboard"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Pipeline</div>
+          <div id="admin-pipeline"></div>
+          <div style="margin-top:14px" id="admin-alerts"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="flex items-center mb-12">
+          <div class="card-title" style="margin:0">Recent Deals</div>
+          <button class="btn btn-sm ml-auto" onclick="App.go('deals')">View all →</button>
+        </div>
+        <div id="admin-recent-deals"></div>
+      </div>
+    </div>
+
+    <!-- ── ALL DEALS ── -->
+    <div class="page" id="page-deals">
+      <div class="page-header">
+        <div><h1>All Deals</h1><p class="page-sub">Every order across all agents</p></div>
+        <div class="ph-actions">
+          <select class="form-control" style="width:160px"
+                  onchange="Pages._dealsFilter=this.value;Pages.deals()">
+            <option value="">All Statuses</option>
+            <option>New</option>
+            <option>Confirmed</option>
+            <option>In Production</option>
+            <option>Delivered</option>
+            <option>Cancelled</option>
+          </select>
+          <button class="btn btn-primary" onclick="Pages.openNewDeal()">+ Add Deal</button>
+        </div>
+      </div>
+      <div class="card"><div id="deals-table"></div></div>
+    </div>
+
+    <!-- ── AGENTS ── -->
+    <div class="page" id="page-agents">
+      <div class="page-header">
+        <div><h1>Sales Agents</h1><p class="page-sub">Team management</p></div>
+        <div class="ph-actions">
+          <button class="btn btn-primary" onclick="App.openModal('modal-new-agent')">+ Hire Agent</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div id="agents-list"></div>
+        <div>
+          <div class="card">
+            <div class="card-title">Commission Policy</div>
+            <div class="alert alert-info mb-12">Min 10 delivered deals/month to earn commission.</div>
+            <table>
+              <thead><tr><th>Package</th><th>Value</th><th>Rate</th></tr></thead>
+              <tbody>
+                <tr><td>10 Books</td><td class="font-mono">2,500 EGP</td><td><span class="badge badge-approved">8%</span></td></tr>
+                <tr><td>20 Books</td><td class="font-mono">5,000 EGP</td><td><span class="badge badge-approved">10%</span></td></tr>
+                <tr><td>30+ Books</td><td class="font-mono">7,500 EGP</td><td><span class="badge badge-approved">15%</span></td></tr>
+              </tbody>
+            </table>
+            <div class="card-title mt-16" style="font-size:11px">Bonuses</div>
+            <table>
+              <thead><tr><th>Deals/month</th><th>Bonus</th></tr></thead>
+              <tbody>
+                <tr><td>12–14 deals</td><td><span class="badge badge-confirmed">+500 EGP</span></td></tr>
+                <tr><td>15+ deals</td><td><span class="badge badge-confirmed">+1,000 EGP</span></td></tr>
+              </tbody>
+            </table>
+            <div class="alert alert-warn mt-12">
+              Mix rule: ≥3 small + ≥3 medium required, or −2% penalty applies.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── COMMISSIONS ── -->
+    <div class="page" id="page-comms">
+      <div class="page-header">
+        <div><h1>Commissions</h1><p class="page-sub">Monthly payout management</p></div>
+      </div>
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="Pages.switchCommTab(this,'pending')">Pending</button>
+          <button class="tab-btn"        onclick="Pages.switchCommTab(this,'approved')">Approved</button>
+          <button class="tab-btn"        onclick="Pages.switchCommTab(this,'paid')">Paid Out</button>
+        </div>
+        <div id="comm-table"></div>
+      </div>
+    </div>
+
+    <!-- ── DESIGN HUB ── -->
+    <div class="page" id="page-design">
+      <div class="page-header">
+        <div><h1>Design Hub</h1><p class="page-sub">Upload designs — agents confirm with customers</p></div>
+      </div>
+      <div class="grid-2" id="design-hub-cards"></div>
+    </div>
+
+    <!-- ── REPORTS ── -->
+    <div class="page" id="page-report">
+      <div class="page-header">
+        <div><h1>Reports</h1><p class="page-sub">Monthly performance breakdown</p></div>
+        <div class="ph-actions">
+          <button class="btn" onclick="Pages.exportCSV()">⬇ Export CSV</button>
+        </div>
+      </div>
+      <div class="metrics-grid" id="report-metrics"></div>
+      <div class="card mt-16">
+        <div class="card-title">Agent Performance Summary</div>
+        <div id="report-table"></div>
+      </div>
+    </div>
+
+    <!-- ── WHATSAPP SCRIPTS ── -->
+    <div class="page" id="page-wa">
+      <div class="page-header">
+        <div><h1>WhatsApp Scripts</h1><p class="page-sub">Copy-ready messages for every stage</p></div>
+      </div>
+      <div class="grid-2" id="wa-cards"></div>
+    </div>
+
+    <!-- ── ADMIN PROFILE ── -->
+    <div class="page" id="page-adminProfile">
+      <div class="page-header">
+        <div><h1>My Profile</h1><p class="page-sub">Update your admin login details</p></div>
+      </div>
+      <div class="card" style="max-width:480px">
+        <div class="form-group">
+          <label class="form-label">Name</label>
+          <input class="form-control" id="prof-name" type="text" placeholder="Your name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-control" id="prof-email" type="email" placeholder="admin@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">
+            New Password
+            <span class="text-muted" style="font-weight:400"> — leave blank to keep current</span>
+          </label>
+          <input class="form-control" id="prof-pw1" type="password" placeholder="Min 8 characters">
+        </div>
+        <div class="form-group mb-20">
+          <label class="form-label">Confirm Password</label>
+          <input class="form-control" id="prof-pw2" type="password" placeholder="Repeat new password">
+        </div>
+        <button class="btn btn-primary" id="prof-save-btn"
+                onclick="Pages.saveAdminProfile()">💾 Save Changes</button>
+      </div>
+    </div>
+
+    <!-- ── AGENT DASHBOARD ── -->
+    <div class="page" id="page-agentDash">
+      <div class="page-header">
+        <div><h1>My Dashboard</h1><p class="page-sub">Your performance this month</p></div>
+        <div class="ph-actions">
+          <button class="btn btn-primary" onclick="Pages.openNewDeal()">+ New Deal</button>
+        </div>
+      </div>
+      <div class="metrics-grid" id="agent-metrics"></div>
+      <div class="grid-2 mb-16">
+        <div class="card">
+          <div class="card-title">Monthly Progress</div>
+          <div id="agent-progress"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Actions Needed</div>
+          <div id="agent-alerts"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MY DEALS ── -->
+    <div class="page" id="page-myDeals">
+      <div class="page-header">
+        <div><h1>My Deals</h1><p class="page-sub">Your orders and their status</p></div>
+        <div class="ph-actions">
+          <button class="btn btn-primary" onclick="Pages.openNewDeal()">+ New Deal</button>
+        </div>
+      </div>
+      <div class="card"><div id="my-deals-table"></div></div>
+    </div>
+
+    <!-- ── MY COMMISSION ── -->
+    <div class="page" id="page-myComm">
+      <div class="page-header">
+        <div><h1>My Commission</h1><p class="page-sub">Earnings breakdown &amp; timeline</p></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">This Month</div>
+          <div id="my-comm-summary"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Payment Timeline</div>
+          <div class="timeline" id="my-comm-timeline"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── DESIGN REVIEW ── -->
+    <div class="page" id="page-deRev">
+      <div class="page-header">
+        <div><h1>Design Review</h1><p class="page-sub">Preview designs with customers &amp; collect downpayment</p></div>
+      </div>
+      <div class="grid-2" id="design-review-cards"></div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ════════════════════════════════════════════
+     MODALS
+════════════════════════════════════════════ -->
+
+<!-- New Deal -->
+<div class="modal-backdrop" id="modal-new-deal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">New Deal</div>
+      <button class="modal-close" onclick="App.closeModal('modal-new-deal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label class="form-label">Customer Name</label>
+          <input class="form-control" id="deal-name" placeholder="e.g. Rania Mostafa">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input class="form-control" id="deal-phone" placeholder="010xxxxxxxx">
+        </div>
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label class="form-label">Package</label>
+          <select class="form-control" id="deal-pkg" onchange="Pages.calcDeal()">
+            <option value="10">10 Books — 2,500 EGP (8%)</option>
+            <option value="20" selected>20 Books — 5,000 EGP (10%)</option>
+            <option value="30">30+ Books — 7,500 EGP (15%)</option>
+          </select>
+        </div>
+        <div class="form-group" id="deal-agent-wrap">
+          <label class="form-label">Assign Agent</label>
+          <select class="form-control" id="deal-agent-sel"></select>
+        </div>
+      </div>
+      <div class="form-group mb-4">
+        <label class="form-label">Notes (child name, theme, special requests…)</label>
+        <textarea class="form-control" id="deal-notes"
+                  placeholder="e.g. Child: Ali, Theme: Space, Delivery to Maadi"></textarea>
+      </div>
+      <div class="calc-box">
+        <div class="calc-item"><label>Value</label><span id="calc-value">5,000 EGP</span></div>
+        <div class="calc-item"><label>Commission</label><span id="calc-rate">10% → 500</span></div>
+        <div class="calc-item"><label>50% Down</label><span id="calc-down">2,500 EGP</span></div>
+        <div class="calc-item"><label>Delivery</label><span>2–5 days</span></div>
+      </div>
+      <div class="flex gap-8 mt-16">
+        <button class="btn w-full" onclick="App.closeModal('modal-new-deal')">Cancel</button>
+        <button class="btn btn-primary w-full" id="save-deal-btn"
+                onclick="Pages.saveDeal()">Create Deal</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- New Agent -->
+<div class="modal-backdrop" id="modal-new-agent">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Hire Sales Agent</div>
+      <button class="modal-close" onclick="App.closeModal('modal-new-agent')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input class="form-control" id="agent-name" placeholder="Full name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-control" id="agent-email" type="email" placeholder="agent@email.com">
+        </div>
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input class="form-control" id="agent-phone" placeholder="010xxxxxxxx">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password (min 8 chars)</label>
+          <input class="form-control" id="agent-pass" type="password" placeholder="••••••••">
+        </div>
+      </div>
+      <div class="form-group mb-4">
+        <label class="form-label">Sales Channel</label>
+        <select class="form-control" id="agent-ch">
+          <option>WhatsApp</option>
+          <option>Facebook Groups</option>
+          <option>Instagram</option>
+          <option>Schools/Nurseries</option>
+          <option>Multi-channel</option>
+        </select>
+      </div>
+      <div class="alert alert-info mb-16">
+        Agent needs 10 deals/month to qualify for commission. Paid out 1st–5th of next month.
+      </div>
+      <div class="flex gap-8">
+        <button class="btn w-full" onclick="App.closeModal('modal-new-agent')">Cancel</button>
+        <button class="btn btn-primary w-full" id="save-agent-btn"
+                onclick="Pages.saveAgent()">Create Agent</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Deal Detail -->
+<div class="modal-backdrop" id="modal-deal-detail">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title" id="dd-title">Deal Detail</div>
+      <button class="modal-close" onclick="App.closeModal('modal-deal-detail')">✕</button>
+    </div>
+    <div class="modal-body" id="dd-body"></div>
+  </div>
+</div>
+
+<!-- Reset Password -->
+<div class="modal-backdrop" id="modal-change-pwd">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Reset Password — <span id="pwd-agent-name"></span></div>
+      <button class="modal-close" onclick="App.closeModal('modal-change-pwd')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="pwd-agent-id">
+      <div class="form-group">
+        <label class="form-label">New Password (min 8 characters)</label>
+        <input class="form-control" id="pwd-new" type="password" placeholder="New password">
+      </div>
+      <div class="form-group mb-20">
+        <label class="form-label">Confirm Password</label>
+        <input class="form-control" id="pwd-confirm" type="password" placeholder="Repeat password">
+      </div>
+      <div class="flex gap-8">
+        <button class="btn w-full" onclick="App.closeModal('modal-change-pwd')">Cancel</button>
+        <button class="btn btn-primary w-full"
+                onclick="Pages.savePassword()">Update Password</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ════════════════════════════════════════════
+     SCRIPTS — order matters
+     data.js  → local storage API (no server)
+     ui.js    → shared helpers
+     app.js   → boot / auth / navigation
+     pages.js → all page renders
+════════════════════════════════════════════ -->
+<script src="js/data.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+<script src="js/pages.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () { App.boot(); });
+</script>
+
+</body>
+</html>
